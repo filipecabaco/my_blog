@@ -307,12 +307,16 @@ defmodule Blog.Posts do
   end
 
   defp req_get(url, opts \\ []) do
-    [url: url, headers: [{"Authorization", "Bearer #{token()}"}, {"Cache-Control", "no-cache"}, {"Pragma", "no-cache"}], receive_timeout: 15_000]
+    [url: url, headers: authorization(token()) ++ [{"Cache-Control", "no-cache"}, {"Pragma", "no-cache"}], receive_timeout: 15_000]
     |> Keyword.merge(opts)
     |> Keyword.merge(Application.get_env(:blog, :req_options, []))
     |> Req.new()
     |> Req.get()
   end
+
+  # GitHub refuses an empty token, but answers a request that carries none.
+  defp authorization(""), do: []
+  defp authorization(token), do: [{"Authorization", "Bearer #{token}"}]
 
   defp token, do: Application.get_env(:blog, :github_token, "")
 end

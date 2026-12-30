@@ -23,7 +23,19 @@ if config_env() in [:dev, :test] do
   end
 end
 
-config :blog, :github_token, System.get_env("GITHUB_API_TOKEN") || System.get_env("GITHUB_TOKEN") || ""
+# Locally the GitHub CLI already holds a token, so there is none to copy into .env
+# and let expire. A deployed machine sets GITHUB_API_TOKEN.
+gh_token = fn ->
+  with :dev <- config_env(),
+       gh when is_binary(gh) <- System.find_executable("gh"),
+       {token, 0} <- System.cmd(gh, ["auth", "token"], stderr_to_stdout: true) do
+    String.trim(token)
+  else
+    _ -> ""
+  end
+end
+
+config :blog, :github_token, System.get_env("GITHUB_API_TOKEN") || System.get_env("GITHUB_TOKEN") || gh_token.()
 
 if System.get_env("PHX_SERVER") do
   config :blog, BlogWeb.Endpoint, server: true
