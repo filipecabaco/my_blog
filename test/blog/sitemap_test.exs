@@ -122,15 +122,15 @@ defmodule Blog.SitemapTest do
       assert xml =~ "<loc>https://filipecabaco.com</loc>"
     end
 
-    test "returns sitemap with only homepage when no posts exist" do
+    test "returns sitemap with only the homepage and the about page when no posts exist" do
       stub_posts([])
       Blog.Posts.refresh()
 
       xml = Sitemap.build()
 
       assert xml =~ "<loc>https://filipecabaco.com</loc>"
-      # Only one <url> block (the homepage)
-      assert length(String.split(xml, "<url>")) == 2
+      assert xml =~ "<loc>https://filipecabaco.com/about</loc>"
+      assert length(String.split(xml, "<url>")) == 3
     end
   end
 end

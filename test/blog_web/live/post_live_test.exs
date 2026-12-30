@@ -76,6 +76,16 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ ~s(href="/about")
     end
 
+    test "links to Vitro and Sumloop from the footer and the about page", %{conn: conn} do
+      footer = conn |> get("/") |> html_response(200)
+      {:ok, _view, about} = live(conn, ~p"/about")
+
+      assert footer =~ ~s(<a href="https://sumloop.app">Sumloop</a>)
+      assert footer =~ ~s(<a href="https://vitro.run">Vitro</a>)
+      assert about =~ ~s(class="rail__value" href="https://sumloop.app")
+      assert about =~ ~s(class="rail__value" href="https://vitro.run")
+    end
+
     test "includes WebSite JSON-LD structured data on homepage", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/")
 
@@ -124,7 +134,9 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ ~s("@type":"BlogPosting")
       assert html =~ ~s("headline":"Test Post")
       assert html =~ ~s("datePublished":"2024-01-15T00:00:00+00:00")
-      assert html =~ ~s("name":"Filipe Cabaco")
+      assert html =~ ~s("name":"Filipe Cabaço")
+      assert html =~ "github.com\\/filipecabaco"
+      assert html =~ "x.com\\/filipecabaco"
       refute html =~ ~s("keywords")
     end
 
@@ -279,6 +291,36 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ ~s(property="og:type" content="article")
       assert html =~ ~s(property="og:url")
       assert html =~ "/post/2024-01-15_test_post"
+    end
+
+    test "gives every page its own canonical, title and description", %{conn: conn} do
+      heads =
+        for {path, canonical} <- [
+              {"/", "https://filipecabaco.com"},
+              {"/about", "https://filipecabaco.com/about"},
+              {"/open_dashboard", "https://filipecabaco.com/open_dashboard"},
+              {"/post/2024-01-15_test_post", "https://filipecabaco.com/post/2024-01-15_test_post"}
+            ] do
+          html = conn |> get(path) |> html_response(200)
+          assert html =~ ~s(<link rel="canonical" href="#{canonical}">)
+          [_, description] = Regex.run(~r/<meta name="description" content="([^"]*)"/, html)
+          description
+        end
+
+      assert heads == Enum.uniq(heads)
+    end
+
+    test "names the author on the about page", %{conn: conn} do
+      html = conn |> get("/about") |> html_response(200)
+
+      assert html =~ ~s("@type":"ProfilePage")
+      assert html =~ ~s("name":"Filipe Cabaço")
+    end
+
+    test "points at the markdown version of a post", %{conn: conn} do
+      html = conn |> get(~p"/post/2024-01-15_test_post") |> html_response(200)
+
+      assert html =~ ~s(type="text/markdown" href="https://filipecabaco.com/post/2024-01-15_test_post.md")
     end
 
     test "does not fall back to homepage OG tags on static render of a post", %{conn: conn} do

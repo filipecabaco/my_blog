@@ -25,6 +25,7 @@ defmodule BlogWeb.Router do
     live("/open_dashboard", OpenDashboardLive.Index, :index)
     get("/atom", FeedController, :index)
     get("/sitemap.xml", SitemapController, :index)
+    get("/llms.txt", LlmsController, :index)
   end
 
   # Other scopes may use custom stacks.

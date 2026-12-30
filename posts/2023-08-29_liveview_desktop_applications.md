@@ -190,3 +190,5 @@ Both approaches to the same problem are fine as long as you are aware of the lim
 * Tauri is awesome and greatly simplifies building and distributing apps
 * A new (still badly coded) library to help you get started with Liveview Desktop applications is available 🎉
 * This application was used to check some content of this blog 😆
+
+<!-- description: Building a desktop app from a Phoenix LiveView project with Tauri and ex_tauri, using Bumblebee to run a grammar model on your own machine, step by step. -->

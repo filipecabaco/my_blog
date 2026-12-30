@@ -283,3 +283,5 @@ end
   - [Kernel](https://hexdocs.pm/elixir/Kernel.html) has a ton of functions that allow us to interoperate with Erlang easily
   - List and Enum modules are pure awesomeness 🤯
 - Erlang interoperability seems tricky at first but the biggest caveat is the fact that Erlang mostly works with Charlists vs Strings so you "just" need to transform it.
+
+<!-- description: Building an Atom feed for a Phoenix blog with xmerl, the XML module that ships with Erlang, and what it teaches about calling Erlang code from Elixir. -->

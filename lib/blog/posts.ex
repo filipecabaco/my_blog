@@ -138,6 +138,46 @@ defmodule Blog.Posts do
     end
   end
 
+  @meta_length 160
+  @meta_comment ~r/\s*<!--\s*description:\s*(.+?)\s*-->/s
+
+  @doc """
+  The description for a search result, at most 160 characters. A post can carry
+  its own as `<!-- description: ... -->`, which no reader sees; otherwise it is the
+  first paragraph, cut at a sentence if one ends in time and at a word if not.
+  """
+  @spec meta_description(String.t()) :: String.t()
+  def meta_description(post) do
+    case Regex.run(@meta_comment, post) do
+      [_, text] -> text
+      nil -> post |> description() |> shorten()
+    end
+  end
+
+  defp shorten(text) do
+    if String.length(text) <= @meta_length do
+      text
+    else
+      cut = String.slice(text, 0, @meta_length - 1)
+
+      case Regex.run(~r/\A.{80,}[.!?](?=\s)/s, cut) do
+        [sentences] -> sentences
+        nil -> String.replace(cut, ~r/[\s,;:]+\S*\z/, "") <> "…"
+      end
+    end
+  end
+
+  @doc "A post as it is served at `.md`: the source without its metadata, and with a byline."
+  @spec plain(String.t(), String.t()) :: String.t()
+  def plain(post, byline) do
+    post
+    |> strip_tags()
+    |> String.replace(@meta_comment, "")
+    |> String.trim()
+    |> String.replace(~r/\A(#[^\n]*)\n\s*/, "\\1\n\n#{byline}\n\n")
+    |> Kernel.<>("\n")
+  end
+
   defp strip_markdown(text) do
     text
     |> String.replace(~r/!\[([^\]]*)\]\([^)]*\)/, "")

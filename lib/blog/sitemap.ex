@@ -21,6 +21,11 @@ defmodule Blog.Sitemap do
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
       </url>
+      <url>
+        <loc>#{@base_url}/about</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.5</priority>
+      </url>
     #{Enum.map_join(posts, "\n", &post_entry/1)}
     </urlset>
     """

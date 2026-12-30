@@ -45,5 +45,6 @@ defmodule BlogWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
+  plug BlogWeb.Plugs.Markdown
   plug BlogWeb.Router
 end

@@ -21,6 +21,35 @@ defmodule Blog.PostsTest do
     end
   end
 
+  describe "meta_description/1" do
+    test "prefers the post's own description" do
+      assert Posts.meta_description("# T\n\nFirst.\n\n<!-- description: Written for search. -->\n") ==
+               "Written for search."
+    end
+
+    test "falls back to the first paragraph, cut to 160 characters" do
+      long = String.duplicate("word ", 60)
+      assert Posts.meta_description("# T\n\nShort one.\n") == "Short one."
+
+      cut = Posts.meta_description("# T\n\n#{long}\n")
+      assert String.length(cut) <= 160
+      assert String.ends_with?(cut, "word…")
+    end
+
+    test "every published post has one that fits a search result" do
+      for file <- Path.wildcard("posts/*.md") do
+        assert String.length(Posts.meta_description(File.read!(file))) in 100..160, file
+      end
+    end
+  end
+
+  describe "plain/2" do
+    test "drops the metadata and adds a byline" do
+      post = "# T\ntags: elixir\n\nBody.\n\n<!-- description: Hidden. -->\n"
+      assert Posts.plain(post, "By me") == "# T\n\nBy me\n\nBody.\n"
+    end
+  end
+
   describe "description/1" do
     test "extracts first paragraph after heading" do
       post = "# Title\n\nThis is the description\n\nMore content"

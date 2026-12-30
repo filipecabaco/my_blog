@@ -165,3 +165,5 @@ Do not forget that all of this information is stored in your disk, so you need t
 * telemetry event dispatching and capture can be a powerful tool to track metrics all around your system, you just need to attach a method and you're set!
 * JS to Elixir communication can be quite easy and useful.
 * Phoenix has an awesome PubSub module that can be used to sync all connected users.
+
+<!-- description: A live read counter for a Phoenix blog without a database: DETS for storage, Telemetry for events, a GenServer in between and PubSub to update readers. -->

@@ -2,7 +2,7 @@ defmodule BlogWeb.AboutLive.Index do
   use BlogWeb, :live_view
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, assign(socket, :page_title, "About")}
+  def mount(_params, _session, socket), do: {:ok, assign(socket, page_title: "About", head: Blog.Site.page(:about))}
 
   @impl true
   def render(assigns) do
@@ -13,8 +13,13 @@ defmodule BlogWeb.AboutLive.Index do
           <div class="rail__block">
             <span class="label">Elsewhere</span>
             <a class="rail__value" href="https://github.com/filipecabaco">GitHub</a>
+            <a class="rail__value" href="https://x.com/filipecabaco">X</a>
             <a class="rail__value" href="https://bsky.app/profile/filipecabaco.com">Bluesky</a>
             <a class="rail__value" href="https://www.linkedin.com/in/filipecabaco">LinkedIn</a>
+          </div>
+          <div class="rail__block">
+            <span class="label">Building</span>
+            <a :for={product <- Blog.Site.products()} class="rail__value" href={product.url}>{product.name}</a>
           </div>
           <div class="rail__block">
             <span class="label">This site</span>
@@ -43,6 +48,11 @@ defmodule BlogWeb.AboutLive.Index do
             What ends up here is whatever I had to work out the hard way: process
             design, distribution, the gap between a thing that runs on a laptop and
             a thing that survives contact with real traffic.
+          </p>
+          <p>
+            I also make two products. <a href="https://vitro.run">Vitro</a> lets an AI
+            assistant test and debug a web app while your team watches the run. <a href="https://sumloop.app">Sumloop</a> keeps every recurring bill a
+            company pays in one ledger and points out the ones counted twice.
           </p>
           <p>
             This blog runs on Phoenix LiveView and holds a process for every reader

@@ -3,6 +3,7 @@ defmodule BlogWeb.PostLive.Show do
 
   alias Blog.Posts
   alias Blog.ReadTag.Supervisor
+  alias Blog.Site
   import BlogWeb.Layouts, only: [flash: 1]
 
   @impl true
@@ -20,13 +21,12 @@ defmodule BlogWeb.PostLive.Show do
        title: title,
        page_title: title,
        post_title: title,
-       description: "",
        reading_time: 0,
        headings: [],
        published_date: Posts.published_date(title),
        date: Posts.date(title),
        neighbours: %{previous: nil, next: nil},
-       og_article: false,
+       head: nil,
        post: nil,
        pr: nil
      })}
@@ -51,10 +51,9 @@ defmodule BlogWeb.PostLive.Show do
          socket
          |> assign(:page_title, Posts.display_title(title, ""))
          |> assign(:post_title, Posts.display_title(title, ""))
-         |> assign(:description, "")
          |> assign(:reading_time, 0)
          |> assign(:headings, [])
-         |> assign(:og_article, false)
+         |> assign(:head, nil)
          |> assign(:post, nil)}
 
       content ->
@@ -70,10 +69,9 @@ defmodule BlogWeb.PostLive.Show do
          socket
          |> assign(:page_title, display_title)
          |> assign(:post_title, display_title)
-         |> assign(:description, Posts.description(content))
          |> assign(:reading_time, Posts.reading_time(content))
          |> assign(:headings, headings)
-         |> assign(:og_article, true)
+         |> assign(:head, Site.post(title, content))
          |> assign(:post, html)}
     end
   end

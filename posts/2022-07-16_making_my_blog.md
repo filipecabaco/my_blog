@@ -74,3 +74,5 @@ And that is it! Not adding more bells and whistles (for now) and found out a cou
 * `Req` is impressively easy to work with and really good for quickly doing calls
 * `Phoenix.Naming` has some cool trick in it!
 * `raw/1` could be used to dynamically load HTML content into your views
+
+<!-- description: How this blog was built with Phoenix LiveView: posts written in Markdown, kept in GitHub and fetched at runtime, with no database to run at all. -->

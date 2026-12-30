@@ -7,7 +7,7 @@ defmodule BlogWeb.OpenDashboardLive.Index do
   @impl true
   def mount(_params, _session, socket) do
     BlogWeb.Endpoint.subscribe("show")
-    {:ok, socket |> assign(:page_title, "Readership") |> load()}
+    {:ok, socket |> assign(page_title: "Readership", head: Blog.Site.page(:stats)) |> load()}
   end
 
   @impl true

@@ -93,3 +93,5 @@ Do check the video from [José Valim about this release](https://youtu.be/g3oyh3
 - [Hugging Face](https://huggingface.co/) is an awesome repository of models that we now have easy access to
 - In one simple command we can run our models in a batched, production-ready way!
 - My smallest post was about the highly complex subject of ML... Bumblebee is pure gold and I'm speechless!
+
+<!-- description: Using Bumblebee, the machine learning library for Elixir, to help finish blog posts: installing it, loading GPT-2 at startup and calling it from a module. -->
