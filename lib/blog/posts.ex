@@ -7,6 +7,7 @@ defmodule Blog.Posts do
   @table __MODULE__
   @ttl :timer.minutes(30)
   @refresh_interval :timer.minutes(25)
+  @retry_interval :timer.minutes(1)
 
   def start_link(opts \\ []) do
     GenServer.start_link(__MODULE__, opts, name: __MODULE__, spawn_opt: [fullsweep_after: 20])
@@ -36,6 +37,27 @@ defmodule Blog.Posts do
     schedule_refresh()
     {:noreply, state}
   end
+
+  @doc "Whether every post has been fetched, or at least tried, since the cache was last empty."
+  @spec loaded?() :: boolean()
+  def loaded?, do: cached?(:loaded)
+
+  @doc """
+  Where a published post stands. `:missing` is only said once the list of posts is
+  known: before that, and for a listed post whose text could not be fetched, it is
+  `:loading`.
+  """
+  @spec status(String.t()) :: :loaded | :loading | :missing
+  def status(slug) do
+    cond do
+      cached?({:post, slug}) -> :loaded
+      cached?(:titles) and (slug <> ".md") not in list_post(nil) -> :missing
+      true -> :loading
+    end
+  end
+
+  # The endpoint starts first, so the table may not be there yet.
+  defp cached?(key), do: :ets.whereis(@table) != :undefined and :ets.member(@table, key)
 
   @impl true
   def handle_cast(:refresh, state) do
@@ -196,6 +218,29 @@ defmodule Blog.Posts do
     end
   end
 
+  @doc """
+  The size of each section of a post in characters, code included, in order.
+  Anything above the first heading counts as part of the introduction.
+  """
+  @spec sections(String.t()) :: [pos_integer()]
+  def sections(post) do
+    post
+    |> strip_tags()
+    |> String.replace(@meta_comment, "")
+    |> String.replace(~r/\A\s*#[^\n#][^\n]*\n/, "")
+    |> String.split("\n")
+    |> Enum.reduce({[0], false}, fn line, {[size | rest] = sizes, code?} ->
+      cond do
+        String.starts_with?(line, "```") -> {sizes, not code?}
+        not code? and line =~ ~r/^\#{2,3} / -> {[0 | sizes], code?}
+        true -> {[size + String.length(line) | rest], code?}
+      end
+    end)
+    |> elem(0)
+    |> Enum.reverse()
+    |> Enum.filter(&(&1 > 0))
+  end
+
   @spec reading_time(String.t()) :: pos_integer()
   def reading_time(post) do
     post
@@ -234,19 +279,28 @@ defmodule Blog.Posts do
 
       titles
       |> Enum.map(&String.replace(&1, ".md", ""))
-      |> Enum.each(fn title ->
-        case fetch_post(title, @default_branch) do
-          {:error, _} -> :ok
-          post -> insert({:post, title}, post)
-        end
-      end)
+      |> Task.async_stream(&cache_post/1, max_concurrency: 8, ordered: false, timeout: :infinity)
+      |> Stream.run()
+
+      insert(:loaded, true)
     end
   rescue
     e -> Logger.warning("Cache refresh failed: #{Exception.message(e)}")
   end
 
+  # Rescues here because it runs in a linked task: one bad post must not take the
+  # cache down with it.
+  defp cache_post(title) do
+    case fetch_post(title, @default_branch) do
+      {:error, _} -> :ok
+      post -> insert({:post, title}, post)
+    end
+  rescue
+    e -> Logger.warning("Failed to cache post #{title}: #{Exception.message(e)}")
+  end
+
   defp schedule_refresh do
-    Process.send_after(self(), :refresh, @refresh_interval)
+    Process.send_after(self(), :refresh, if(loaded?(), do: @refresh_interval, else: @retry_interval))
   end
 
   defp lookup(key) do

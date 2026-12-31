@@ -54,12 +54,13 @@ defmodule BlogWeb.PostLive.Show do
          |> assign(:reading_time, 0)
          |> assign(:headings, [])
          |> assign(:head, nil)
+         |> assign(:loading, is_nil(pr) and Posts.status(title) == :loading)
          |> assign(:post, nil)}
 
       content ->
         {html, headings} =
           case Posts.render(content) do
-            {:ok, html, headings} -> {html, headings}
+            {:ok, html, headings} -> {Site.tag_links(html, title), headings}
             {:error, _} -> {"<p>This post could not be rendered.</p>", []}
           end
 
@@ -122,6 +123,19 @@ defmodule BlogWeb.PostLive.Show do
   end
 
   @impl true
+  def render(%{post: nil, loading: true} = assigns) do
+    ~H"""
+    <main class="frame" id="main">
+      <section class="notice">
+        <h1 class="notice__title">Posts are still loading</h1>
+        <p class="notice__body">
+          The site has just started and is fetching its posts. Reload in a few seconds.
+        </p>
+      </section>
+    </main>
+    """
+  end
+
   def render(%{post: nil} = assigns) do
     ~H"""
     <main class="frame" id="main">
@@ -155,16 +169,7 @@ defmodule BlogWeb.PostLive.Show do
             <span class="rail__value">{@reading_time} min</span>
           </div>
 
-          <.presence read_tags={@read_tags} socket_id={@socket_id} title={@title} />
-
-          <nav :if={@headings != []} class="rail__block rail__contents" aria-label="Contents">
-            <span class="label">Contents</span>
-            <ol class="contents">
-              <li :for={heading <- @headings} data-level={heading.level}>
-                <a href={"##{heading.id}"}>{heading.text}</a>
-              </li>
-            </ol>
-          </nav>
+          <.presence read_tags={@read_tags} socket_id={@socket_id} title={@title} headings={@headings} />
         </div>
       </aside>
 
@@ -203,18 +208,28 @@ defmodule BlogWeb.PostLive.Show do
   attr :read_tags, :list, required: true
   attr :socket_id, :string, required: true
   attr :title, :string, required: true
+  attr :headings, :list, required: true
 
   defp presence(assigns) do
     assigns = assign(assigns, others: Enum.reject(assigns.read_tags, &(&1.socket.id == assigns.socket_id)))
 
     ~H"""
     <div class="rail__block presence" id="presence" phx-hook="Presence" data-title={@title}>
-      <span class="label">Reading now</span>
-      <span class="presence__count">{length(@read_tags)}</span>
-      <div class="presence__track" aria-hidden="true">
-        <span class="presence__progress" />
-        <span :for={tag <- @others} id={"lamp-#{tag.socket.id}"} class="presence__lamp" style={"--at: #{tag.position}"} />
-        <span class="presence__lamp presence__lamp--self" />
+      <span class="presence__count">{max(length(@read_tags), 1)} reading now</span>
+      <div class="presence__line">
+        <div class="presence__track" aria-hidden="true">
+          <span class="presence__progress" />
+          <span :for={heading <- @headings} class="presence__pad" data-for={heading.id} />
+          <span :for={tag <- @others} id={"lamp-#{tag.socket.id}"} class="presence__lamp" data-at={tag.position} style={"--at: #{tag.position}"} />
+          <span class="presence__lamp presence__lamp--self" />
+        </div>
+        <nav :if={@headings != []} class="rail__contents" aria-label="Contents">
+          <ol class="contents">
+            <li :for={heading <- @headings} data-level={heading.level}>
+              <a href={"##{heading.id}"}>{heading.text}</a>
+            </li>
+          </ol>
+        </nav>
       </div>
     </div>
     """

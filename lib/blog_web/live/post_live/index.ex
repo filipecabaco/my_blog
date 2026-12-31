@@ -3,7 +3,7 @@ defmodule BlogWeb.PostLive.Index do
 
   alias Blog.Posts
   alias Blog.ReadTag
-  import BlogWeb.Layouts, only: [flash: 1, mark: 1]
+  import BlogWeb.Layouts, only: [flash: 1, circuit: 1, branch: 1]
 
   @impl true
   def mount(params, _, socket) do
@@ -21,7 +21,7 @@ defmodule BlogWeb.PostLive.Index do
   end
 
   @impl true
-  def handle_info(%{topic: "read_tag"}, socket) do
+  def handle_info(%{topic: "read_tag", event: event}, socket) when event in ["new_tag", "delete_tag"] do
     {:noreply, assign(socket, :reading_now, ReadTag.Supervisor.count())}
   end
 
@@ -54,49 +54,37 @@ defmodule BlogWeb.PostLive.Index do
 
   def render(assigns) do
     [lead | rest] = assigns.posts
-    assigns = assign(assigns, lead: lead, rest: Enum.with_index(rest, 2))
+    assigns = assign(assigns, lead: lead, rest: rest)
 
     ~H"""
-    <main class="frame" id="main">
+    <main class="index" id="main">
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:error} flash={@flash} />
 
-      <div class="rail lead__rail">
-        <span class="label">Latest</span>
-        <span class="plate">01</span>
-        <span :if={@reading_now > 0} class="plate presence__count">{@reading_now} reading now</span>
-      </div>
-
       <.link navigate={post_path(@lead, @pr)} class="lead">
-        <div class="lead__head">
-          <h2 class="lead__title">{@lead.title}</h2>
-          <.mark slug={@lead.slug} cell={18} gap={8} />
-        </div>
+        <.branch />
+        <h2 class="lead__title">{@lead.title}</h2>
         <p class="lead__summary">{@lead.description}</p>
+        <.circuit slug={@lead.slug} sections={@lead.sections} width={1100} height={190} pad={3.5} class="lead__circuit" signal />
         <div class="lead__foot">
           <time class="plate" datetime={@lead.date}>{@lead.date}</time>
           <span class="plate">{@lead.reading_time} min</span>
+          <span :if={@reading_now > 0} class="plate presence__count">{@reading_now} reading now</span>
         </div>
       </.link>
 
-      <section :if={@rest != []} class="register">
-        <header class="register__head">
-          <span class="label">Earlier</span>
-          <span class="label">Duration</span>
-        </header>
-
-        <.link :for={{post, index} <- @rest} navigate={post_path(post, @pr)} class="entry">
-          <span class="entry__no">{index |> Integer.to_string() |> String.pad_leading(2, "0")}</span>
-          <div class="entry__body">
-            <h3 class="entry__title">{post.title}</h3>
-            <p class="entry__summary">{post.description}</p>
-          </div>
-          <div class="entry__meta">
-            <time class="plate" datetime={post.date}>{post.date}</time>
-            <span class="plate">{post.reading_time} min</span>
-          </div>
-        </.link>
-      </section>
+      <.link :for={post <- @rest} navigate={post_path(post, @pr)} class="entry">
+        <.branch />
+        <div class="entry__body">
+          <h2 class="entry__title">{post.title}</h2>
+          <p class="entry__summary">{post.description}</p>
+        </div>
+        <.circuit slug={post.slug} sections={post.sections} width={210} height={76} pad={2} class="entry__circuit" />
+        <div class="entry__meta">
+          <time class="plate" datetime={post.date}>{post.date}</time>
+          <span class="plate">{post.reading_time} min</span>
+        </div>
+      </.link>
     </main>
     """
   end
@@ -117,12 +105,13 @@ defmodule BlogWeb.PostLive.Index do
           slug: slug,
           title: Posts.display_title(slug, content),
           date: Posts.date(slug),
-          description: Posts.description(content),
+          description: Posts.meta_description(content),
+          sections: Posts.sections(content),
           reading_time: Posts.reading_time(content)
         }
 
       _ ->
-        %{slug: slug, title: Posts.display_title(slug, ""), date: Posts.date(slug), description: "", reading_time: 1}
+        %{slug: slug, title: Posts.display_title(slug, ""), date: Posts.date(slug), description: "", sections: [], reading_time: 1}
     end
   end
 end

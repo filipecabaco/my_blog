@@ -5,6 +5,7 @@ import 'phoenix_html'
 import { Socket } from 'phoenix'
 import { LiveSocket } from 'phoenix_live_view'
 import Presence from './hook/read_tag'
+import Clip from './hook/clip'
 import { hooks as colocatedHooks } from 'phoenix-colocated/blog'
 import topbar from '../vendor/topbar'
 
@@ -13,11 +14,11 @@ let csrfToken = document
   .getAttribute('content')
 
 let params = { _csrf_token: csrfToken }
-let hooks = { Presence, ...colocatedHooks }
+let hooks = { Presence, Clip, ...colocatedHooks }
 let liveSocket = new LiveSocket('/live', Socket, { params, hooks })
 
 topbar.config({
-  barColors: { 0: getComputedStyle(document.documentElement).getPropertyValue('--signal') || '#d4573a' },
+  barColors: { 0: getComputedStyle(document.documentElement).getPropertyValue('--lit') || '#f7f1ea' },
   shadowColor: 'rgba(0, 0, 0, .2)',
 })
 window.addEventListener('phx:page-loading-start', () => topbar.show(200))

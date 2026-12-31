@@ -62,10 +62,10 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ "1 min"
     end
 
-    test "renders the post mark rather than a card image", %{conn: conn} do
+    test "renders the post's circuit rather than a card image", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/")
 
-      assert html =~ ~s(class="mark")
+      assert html =~ ~s(class="circuit lead__circuit")
       refute html =~ "/images/posts/2024-01-15_test_post.png"
     end
 
@@ -76,14 +76,29 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ ~s(href="/about")
     end
 
-    test "links to Vitro and Sumloop from the footer and the about page", %{conn: conn} do
-      footer = conn |> get("/") |> html_response(200)
+    test "links to Vitro and Sumloop from the navigation, the footer and the about page", %{conn: conn} do
+      home = conn |> get("/") |> html_response(200)
       {:ok, _view, about} = live(conn, ~p"/about")
 
-      assert footer =~ ~s(<a href="https://sumloop.app">Sumloop</a>)
-      assert footer =~ ~s(<a href="https://vitro.run">Vitro</a>)
-      assert about =~ ~s(class="rail__value" href="https://sumloop.app")
-      assert about =~ ~s(class="rail__value" href="https://vitro.run")
+      for product <- ["https://vitro.run", "https://sumloop.app"] do
+        tagged = product <> "?utm_source=filipecabaco.com&amp;utm_medium=blog&amp;utm_campaign="
+
+        assert home =~ ~s(href="#{tagged}nav")
+        assert home =~ ~s(href="#{tagged}footer")
+        assert about =~ ~s(class="rail__value" href="#{tagged}about")
+      end
+    end
+
+    test "ties the products to the author, at their plain address", %{conn: conn} do
+      for path <- ["/", "/about"] do
+        html = conn |> get(path) |> html_response(200)
+        [_, json] = Regex.run(~r/<script type="application\/ld\+json">(.*?)<\/script>/s, html)
+        [page | products] = Jason.decode!(json)["@graph"]
+        author = page["author"] || page["mainEntity"]
+
+        assert Enum.map(products, & &1["url"]) == ["https://vitro.run", "https://sumloop.app"]
+        assert Enum.all?(products, &(&1["creator"]["@id"] == author["@id"]))
+      end
     end
 
     test "includes WebSite JSON-LD structured data on homepage", %{conn: conn} do
@@ -141,7 +156,7 @@ defmodule BlogWeb.PostLiveTest do
     end
 
     test "handles missing post gracefully", %{conn: conn} do
-      {:ok, _view, html} = live(conn, ~p"/post/nonexistent_post")
+      html = conn |> get(~p"/post/nonexistent_post") |> html_response(404)
 
       assert html =~ "No post at this address"
       refute html =~ "0 min"
@@ -151,7 +166,7 @@ defmodule BlogWeb.PostLiveTest do
       {:ok, _view, html} = live(conn, ~p"/post/2024-01-15_test_post")
 
       assert html =~ "presence__lamp"
-      assert html =~ "Reading now"
+      assert html =~ ~r"\d+ reading now"
     end
 
     test "updates counter on reader broadcast", %{conn: conn} do
@@ -332,7 +347,7 @@ defmodule BlogWeb.PostLiveTest do
 
     test "does not advertise a missing post as an article", %{conn: conn} do
       conn = get(conn, ~p"/post/nonexistent_post")
-      html = html_response(conn, 200)
+      html = html_response(conn, 404)
 
       refute html =~ ~s(property="og:type" content="article")
       refute html =~ "/images/posts/nonexistent_post.png"

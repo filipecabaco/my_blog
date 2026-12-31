@@ -6,13 +6,14 @@ defmodule Blog.Application do
   @impl true
   def start(_type, _args) do
     Blog.Card.init_cache()
+    Lumis.Languages.async_load(Blog.Markdown.languages())
 
     children = [
       BlogWeb.Telemetry,
       {Phoenix.PubSub, name: Blog.PubSub},
       BlogWeb.Endpoint,
       Blog.Posts,
-      {Blog.Statistics, "/tmp/blog/"},
+      {Blog.Statistics, Application.get_env(:blog, :statistics_path, "/tmp/blog/")},
       {Registry, keys: :unique, name: Blog.ReadTag.Registry},
       Blog.ReadTag.Supervisor,
       Blog.ReadTag.Monitor

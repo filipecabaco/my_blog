@@ -6,7 +6,7 @@ defmodule BlogWeb do
 
   def controller do
     quote do
-      use Phoenix.Controller, root_layout: false
+      use Phoenix.Controller, formats: [:html], root_layout: false
 
       import Plug.Conn
 

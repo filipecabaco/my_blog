@@ -33,7 +33,7 @@ defmodule BlogWeb.DashboardTest do
     {:ok, _view, html} = live(conn, ~p"/open_dashboard")
 
     assert html =~ "Readership"
-    assert html =~ "Open stats"
+    assert html =~ "Readership"
     assert html =~ "Total views"
   end
 

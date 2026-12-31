@@ -38,7 +38,6 @@ defmodule BlogWeb.OpenDashboardLive.Index do
 
       <section class="stats">
         <header class="stats__header">
-          <span class="label">Open stats</span>
           <h1 class="stats__title">Readership</h1>
           <p class="stats__lede">
             Every view counted since this blog started, updating live. There is no

@@ -13,22 +13,26 @@ defmodule Blog.Site do
     %{
       name: "Vitro",
       url: "https://vitro.run",
-      about: "testing and debugging web apps from an AI assistant"
+      about: "testing and debugging web apps from an AI assistant",
+      category: "DeveloperApplication"
     },
     %{
       name: "Sumloop",
       url: "https://sumloop.app",
-      about: "every recurring bill a company pays, in one ledger"
+      about: "every recurring bill a company pays, in one ledger",
+      category: "BusinessApplication"
     }
   ]
+
+  @product_hosts Enum.map(@products, &URI.parse(&1.url).host)
 
   @pages %{
     home: %{
       path: "",
       title: @name,
       description:
-        "Notes by Filipe Cabaço on Elixir, the BEAM and real-time systems: process design, distribution, " <>
-          "LiveView, and what breaks once real people use it."
+        "Filipe Cabaço on Elixir and real-time systems, testing web apps with AI assistants, and tracking " <>
+          "software spend, from building Vitro and Sumloop."
     },
     about: %{
       path: "/about",
@@ -48,6 +52,34 @@ defmodule Blog.Site do
 
   def url, do: @url
   def products, do: @products
+
+  @doc """
+  A product link that says it came from here, and from which part of the site or
+  which post. Any other link comes back as it was. Only for links a reader clicks:
+  what crawlers and agents read keeps the plain address.
+  """
+  @spec tag(String.t(), String.t()) :: String.t()
+  def tag(url, campaign) do
+    uri = URI.parse(url)
+    query = URI.decode_query(uri.query || "")
+
+    if uri.host in @product_hosts and not Map.has_key?(query, "utm_source") do
+      uri
+      |> URI.append_query(URI.encode_query(utm_source: "filipecabaco.com", utm_medium: "blog", utm_campaign: campaign))
+      |> URI.to_string()
+    else
+      url
+    end
+  end
+
+  @doc "Tags every product link in a rendered post, so none has to be tagged by hand."
+  @spec tag_links(String.t(), String.t()) :: String.t()
+  def tag_links(html, campaign) do
+    Regex.replace(~r/(<a\s[^>]*?href=")(https:[^"]+)(")/, html, fn _, before, href, rest ->
+      url = href |> String.replace("&amp;", "&") |> tag(campaign) |> String.replace("&", "&amp;")
+      before <> url <> rest
+    end)
+  end
 
   @doc "The head of a page that is not a post. Anything unknown gets the home page's."
   def page(key) do
@@ -113,24 +145,41 @@ defmodule Blog.Site do
   end
 
   defp schema(:about, page) do
-    %{
-      "@context" => "https://schema.org",
+    graph(%{
       "@type" => "ProfilePage",
       "url" => @url <> page.path,
       "name" => page.title,
       "mainEntity" => person()
-    }
+    })
   end
 
   defp schema(_key, page) do
-    %{
-      "@context" => "https://schema.org",
+    graph(%{
       "@type" => "WebSite",
       "name" => @name,
       "description" => page.description,
       "url" => @url,
       "author" => person()
-    }
+    })
+  end
+
+  # The products point back at the author's `@id`, which is what ties the person,
+  # the blog and the products together.
+  defp graph(page) do
+    products =
+      for product <- @products do
+        %{
+          "@type" => "SoftwareApplication",
+          "@id" => product.url <> "/#software",
+          "name" => product.name,
+          "url" => product.url,
+          "description" => product.about,
+          "applicationCategory" => product.category,
+          "creator" => %{"@id" => person()["@id"]}
+        }
+      end
+
+    %{"@context" => "https://schema.org", "@graph" => [page | products]}
   end
 
   @doc "`/llms.txt`: what is here, with a link to the markdown of each post."

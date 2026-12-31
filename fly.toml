@@ -8,6 +8,8 @@ processes = []
 [env]
   PHX_HOST = "filipecabaco.com"
   PORT = "8080"
+  # On the volume, so a restart does not compile the highlighter's parsers again.
+  LUMIS_DATA_DIR = "/tmp/lumis"
 
 [experimental]
   allowed_public_ports = []

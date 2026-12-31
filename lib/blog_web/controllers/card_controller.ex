@@ -8,7 +8,8 @@ defmodule BlogWeb.CardController do
     post = %{
       title: "Notes on the BEAM and real-time systems",
       date: "",
-      reading_time: nil
+      reading_time: nil,
+      sections: [8, 3, 6, 5, 9, 2, 7]
     }
 
     deliver(conn, "filipecabaco.com", post)
@@ -23,7 +24,8 @@ defmodule BlogWeb.CardController do
         post = %{
           title: Posts.display_title(slug, content),
           date: Posts.date(slug),
-          reading_time: Posts.reading_time(content)
+          reading_time: Posts.reading_time(content),
+          sections: Posts.sections(content)
         }
 
         deliver(conn, slug, post)
