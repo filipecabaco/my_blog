@@ -7,6 +7,10 @@ config :blog, BlogWeb.Endpoint,
 
 config :blog, :github_token, "test-token"
 config :blog, :skip_warmup, true
+config :blog, :posts_wait, 0
+
+# One for each part of a split run (`mix test --partitions`), and none of them the local counts.
+config :blog, :statistics_path, Path.join(System.tmp_dir!(), "blog_test#{System.get_env("MIX_TEST_PARTITION")}/")
 
 config :logger, level: :warning
 

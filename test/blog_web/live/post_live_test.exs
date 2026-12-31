@@ -62,10 +62,10 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ "1 min"
     end
 
-    test "renders the post mark rather than a card image", %{conn: conn} do
+    test "renders the post's circuit rather than a card image", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/")
 
-      assert html =~ ~s(class="mark")
+      assert html =~ ~s(class="circuit lead__circuit")
       refute html =~ "/images/posts/2024-01-15_test_post.png"
     end
 
@@ -74,6 +74,31 @@ defmodule BlogWeb.PostLiveTest do
 
       refute html =~ "hero-title"
       assert html =~ ~s(href="/about")
+    end
+
+    test "links to Vitro and Sumloop from the navigation, the footer and the about page", %{conn: conn} do
+      home = conn |> get("/") |> html_response(200)
+      {:ok, _view, about} = live(conn, ~p"/about")
+
+      for product <- ["https://vitro.run", "https://sumloop.app"] do
+        tagged = product <> "?utm_source=filipecabaco.com&amp;utm_medium=blog&amp;utm_campaign="
+
+        assert home =~ ~s(href="#{tagged}nav")
+        assert home =~ ~s(href="#{tagged}footer")
+        assert about =~ ~s(class="rail__value" href="#{tagged}about")
+      end
+    end
+
+    test "ties the products to the author, at their plain address", %{conn: conn} do
+      for path <- ["/", "/about"] do
+        html = conn |> get(path) |> html_response(200)
+        [_, json] = Regex.run(~r/<script type="application\/ld\+json">(.*?)<\/script>/s, html)
+        [page | products] = Jason.decode!(json)["@graph"]
+        author = page["author"] || page["mainEntity"]
+
+        assert Enum.map(products, & &1["url"]) == ["https://vitro.run", "https://sumloop.app"]
+        assert Enum.all?(products, &(&1["creator"]["@id"] == author["@id"]))
+      end
     end
 
     test "includes WebSite JSON-LD structured data on homepage", %{conn: conn} do
@@ -124,12 +149,14 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ ~s("@type":"BlogPosting")
       assert html =~ ~s("headline":"Test Post")
       assert html =~ ~s("datePublished":"2024-01-15T00:00:00+00:00")
-      assert html =~ ~s("name":"Filipe Cabaco")
+      assert html =~ ~s("name":"Filipe Cabaço")
+      assert html =~ "github.com\\/filipecabaco"
+      assert html =~ "x.com\\/filipecabaco"
       refute html =~ ~s("keywords")
     end
 
     test "handles missing post gracefully", %{conn: conn} do
-      {:ok, _view, html} = live(conn, ~p"/post/nonexistent_post")
+      html = conn |> get(~p"/post/nonexistent_post") |> html_response(404)
 
       assert html =~ "No post at this address"
       refute html =~ "0 min"
@@ -139,7 +166,7 @@ defmodule BlogWeb.PostLiveTest do
       {:ok, _view, html} = live(conn, ~p"/post/2024-01-15_test_post")
 
       assert html =~ "presence__lamp"
-      assert html =~ "Reading now"
+      assert html =~ ~r"\d+ reading now"
     end
 
     test "updates counter on reader broadcast", %{conn: conn} do
@@ -281,6 +308,36 @@ defmodule BlogWeb.PostLiveTest do
       assert html =~ "/post/2024-01-15_test_post"
     end
 
+    test "gives every page its own canonical, title and description", %{conn: conn} do
+      heads =
+        for {path, canonical} <- [
+              {"/", "https://filipecabaco.com"},
+              {"/about", "https://filipecabaco.com/about"},
+              {"/open_dashboard", "https://filipecabaco.com/open_dashboard"},
+              {"/post/2024-01-15_test_post", "https://filipecabaco.com/post/2024-01-15_test_post"}
+            ] do
+          html = conn |> get(path) |> html_response(200)
+          assert html =~ ~s(<link rel="canonical" href="#{canonical}">)
+          [_, description] = Regex.run(~r/<meta name="description" content="([^"]*)"/, html)
+          description
+        end
+
+      assert heads == Enum.uniq(heads)
+    end
+
+    test "names the author on the about page", %{conn: conn} do
+      html = conn |> get("/about") |> html_response(200)
+
+      assert html =~ ~s("@type":"ProfilePage")
+      assert html =~ ~s("name":"Filipe Cabaço")
+    end
+
+    test "points at the markdown version of a post", %{conn: conn} do
+      html = conn |> get(~p"/post/2024-01-15_test_post") |> html_response(200)
+
+      assert html =~ ~s(type="text/markdown" href="https://filipecabaco.com/post/2024-01-15_test_post.md")
+    end
+
     test "does not fall back to homepage OG tags on static render of a post", %{conn: conn} do
       conn = get(conn, ~p"/post/2024-01-15_test_post")
       html = html_response(conn, 200)
@@ -290,7 +347,7 @@ defmodule BlogWeb.PostLiveTest do
 
     test "does not advertise a missing post as an article", %{conn: conn} do
       conn = get(conn, ~p"/post/nonexistent_post")
-      html = html_response(conn, 200)
+      html = html_response(conn, 404)
 
       refute html =~ ~s(property="og:type" content="article")
       refute html =~ "/images/posts/nonexistent_post.png"

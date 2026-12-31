@@ -3,10 +3,31 @@
 ## What this is
 
 The personal blog of Filipe Cabaço: long-form writing about Elixir, the BEAM and
-real-time systems. Posts live as markdown in the GitHub repo and are pulled and
-cached at runtime; there is no CMS and no build step for content.
+real-time systems, and about the problems behind the two products he makes:
+[Vitro](https://vitro.run), for testing web apps from an AI assistant, and
+[Sumloop](https://sumloop.app), for tracking recurring software bills. Posts live as
+markdown in the GitHub repo and are pulled and cached at runtime; there is no CMS and
+no build step for content.
 
 register: brand
+
+## Goals
+
+1. **Send readers to Vitro and Sumloop.** The navigation links to both, and a post
+   links to one where it is relevant.
+2. **Be a source that AI answer engines cite.** First-hand, long-form posts that
+   answer a question people really ask.
+3. **Show who is behind both products.** Engineering deep dives, and markup that ties
+   the author, the blog and the products together.
+4. **Feed X and LinkedIn.** Each post becomes a thread or a short video that points
+   back here.
+5. **Publish regularly.** About one post every two weeks.
+
+Measured by monthly visits from the blog to each product, trial sign-ups that came
+from it, and whether posts show up for their question in Google and AI answers.
+Product links on the site are tagged with `utm_source=filipecabaco.com` and the post
+or place they were in as `utm_campaign`. The site does this itself; do not tag links
+in a post.
 
 ## Who reads it
 
@@ -14,6 +35,10 @@ Backend and distributed-systems engineers, usually arriving from a link in a Sla
 thread, Hacker News or Bluesky. They decide in a few seconds whether a 16-minute
 article is worth their time, and if it is, they read the whole thing, including the
 code.
+
+Developers who work with an AI assistant, and people who look after a company's
+software spend. They arrive from a search or an AI answer with one question, and
+need the answer near the top. The second group may not read code.
 
 Two things follow from that. The index has to make what a post is about legible
 immediately. And the reading experience has to hold up for 3000 words of prose
@@ -23,6 +48,9 @@ mixed with Elixir.
 
 Direct and specific. Written by someone who had to work the thing out, not someone
 selling it. No marketing register, no hedging, no exclamation.
+
+That holds for posts about Vitro and Sumloop too. Say who made the product, say what
+it does not do, and make the post useful to someone who never tries it.
 
 ## Principles
 
@@ -39,7 +67,7 @@ selling it. No marketing register, no hedging, no exclamation.
 ## Anti-references
 
 - GitHub's dark palette, which is where every developer blog lands by default.
-- Monospace as costume: body copy set in a code face to signal "technical".
+- Long-form text in a monospace face. Titles and labels may use one; an article may not.
 - Grids of identical cards that tell you nothing about which post matters.
 - Analytics-vendor dashboards. The stats page is open and reads as an instrument,
   not a growth chart.

@@ -15,91 +15,51 @@
     <meta name="twitter:creator" content="@filipecabaco" />
     <meta property="og:site_name" content="Filipe Cabaco Blog" />
     <meta property="og:locale" content="en_US" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf7f3" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1917" />
+    <meta name="theme-color" content="#0a0705" />
 
-    <link rel="preload" as="font" type="font/woff2" href={~p"/fonts/familjen-grotesk-normal.woff2"} crossorigin="anonymous" />
-    <link rel="preload" as="font" type="font/woff2" href={~p"/fonts/literata-normal.woff2"} crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href={~p"/fonts/space-mono-700.woff2"} crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href={~p"/fonts/space-grotesk.woff2"} crossorigin="anonymous" />
 
     <script>
       (function () {
         try {
           var saved = localStorage.getItem("theme");
-          var theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.setAttribute("data-theme", saved || "dark");
         } catch (e) {}
       })();
     </script>
 
-    <%= if assigns[:og_article] do %>
-      <meta name="description" content={assigns[:description] || ""} />
-      <link rel="canonical" href={BlogWeb.Endpoint.url() <> "/post/#{@title}"} />
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:image:alt" content={assigns[:page_title] || "Filipe Cabaco Blog"} />
-      <meta property="og:title" content={assigns[:page_title] || "Filipe Cabaco Blog"} />
-      <meta property="og:description" content={assigns[:description] || ""} />
-      <meta property="og:type" content="article" />
-      <meta property="og:url" content={BlogWeb.Endpoint.url() <> "/post/#{@title}"} />
-      <meta property="og:image" content={BlogWeb.Endpoint.url() <> "/images/posts/#{@title}.png"} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:image:type" content="image/png" />
-      <meta property="og:image:alt" content={assigns[:page_title] || "Filipe Cabaco Blog"} />
-      <%= if assigns[:published_date] do %>
-        <meta property="article:published_time" content={@published_date} />
-      <% end %>
-      <meta property="article:author" content="Filipe Cabaco" />
+    <% head = assigns[:head] || Blog.Site.page(:home) %>
+    <meta name="description" content={head.description} />
+    <link rel="canonical" href={head.url} />
+    <link :if={head[:markdown]} rel="alternate" type="text/markdown" href={head.markdown} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image:alt" content={head.title} />
+    <meta property="og:title" content={head.title} />
+    <meta property="og:description" content={head.description} />
+    <meta property="og:type" content={head.type} />
+    <meta property="og:url" content={head.url} />
+    <meta property="og:image" content={head.image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content={head.title} />
+    <%= if head.type == "article" do %>
+      <meta :if={@published_date} property="article:published_time" content={@published_date} />
+      <meta property="article:author" content="https://filipecabaco.com/about" />
+      <meta name="author" content="Filipe Cabaço" />
       <meta name="twitter:label1" content="Written by" />
-      <meta name="twitter:data1" content="Filipe Cabaco" />
-      <%= if assigns[:reading_time] do %>
-        <meta name="twitter:label2" content="Reading time" />
-        <meta name="twitter:data2" content={"#{@reading_time} min read"} />
-      <% end %>
-    <% else %>
-      <meta name="description" content="Building things, breaking things, writing about it" />
-      <link rel="canonical" href={BlogWeb.Endpoint.url()} />
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:image:alt" content="Filipe Cabaco Blog" />
-      <meta property="og:title" content="Filipe Cabaco Blog" />
-      <meta property="og:description" content="Building things, breaking things, writing about it" />
-      <meta property="og:type" content="website" />
-      <meta property="og:url" content={BlogWeb.Endpoint.url()} />
-      <meta property="og:image" content={BlogWeb.Endpoint.url() <> "/images/og-root.png"} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:image:type" content="image/png" />
-      <meta property="og:image:alt" content="Filipe Cabaco Blog" />
+      <meta name="twitter:data1" content="Filipe Cabaço" />
+      <meta name="twitter:label2" content="Reading time" />
+      <meta name="twitter:data2" content={"#{@reading_time} min read"} />
     <% end %>
 
     <.live_title prefix="Filipe Cabaco Blog ">
-      <%= assigns[:page_title] || "" %>
+      {assigns[:page_title] || ""}
     </.live_title>
-    <%= if assigns[:og_article] do %>
-      <script type="application/ld+json">
-        <%= raw(Jason.encode!(%{
-          "@context" => "https://schema.org",
-          "@type" => "BlogPosting",
-          "headline" => assigns[:page_title] || "Filipe Cabaco Blog",
-          "description" => assigns[:description] || "",
-          "image" => BlogWeb.Endpoint.url() <> "/images/posts/#{@title}.png",
-          "url" => BlogWeb.Endpoint.url() <> "/post/#{@title}",
-          "datePublished" => assigns[:published_date],
-          "author" => %{"@type" => "Person", "name" => "Filipe Cabaco", "url" => "https://filipecabaco.com"},
-          "publisher" => %{"@type" => "Person", "name" => "Filipe Cabaco", "url" => "https://filipecabaco.com", "logo" => %{"@type" => "ImageObject", "url" => BlogWeb.Endpoint.url() <> "/images/logo.png"}},
-          "mainEntityOfPage" => %{"@type" => "WebPage", "@id" => BlogWeb.Endpoint.url() <> "/post/#{@title}"}
-        })) %>
-      </script>
-    <% else %>
-      <script type="application/ld+json">
-        <%= raw(Jason.encode!(%{
-          "@context" => "https://schema.org",
-          "@type" => "WebSite",
-          "name" => "Filipe Cabaco Blog",
-          "description" => "Building things, breaking things, writing about it",
-          "url" => BlogWeb.Endpoint.url()
-        })) %>
-      </script>
-    <% end %>
+    <script type="application/ld+json">
+      <%= raw(Jason.encode!(head.schema, escape: :html_safe)) %>
+    </script>
 
     <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/app.js"}></script>
@@ -109,11 +69,12 @@
 
     <header class="masthead">
       <nav class="masthead__inner" aria-label="Primary">
-        <a href="/" class="masthead__mark" data-phx-link="redirect" data-phx-link-state="push">filipecabaco</a>
+        <a href="/" class="masthead__mark" data-phx-link="redirect" data-phx-link-state="push"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h6l4 4h5M2 12h4l4 4h9M2 19h3" /><circle cx="19.500" cy="9" r="2" /><circle cx="21" cy="16" r="2" /><circle cx="7.500" cy="19" r="2" /></svg>filipecabaco</a>
         <div class="masthead__nav">
+          <a :for={product <- Blog.Site.products()} href={Blog.Site.tag(product.url, "nav")} class="masthead__link">{String.downcase(product.name)}</a>
           <a href="/about" class="masthead__link" data-phx-link="redirect" data-phx-link-state="push">about</a>
           <a href="/open_dashboard" class="masthead__link" data-phx-link="redirect" data-phx-link-state="push">stats</a>
-          <a href="/atom" class="masthead__link">feed</a>
+          <a href="/atom" class="masthead__link masthead__link--extra">feed</a>
           <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch between light and dark">
             <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
               <circle cx="12" cy="12" r="4.2" />
@@ -133,7 +94,9 @@
       <div class="colophon__inner">
         <p class="label">Filipe Cabaço &middot; written in Lisbon</p>
         <div class="colophon__links">
+          <a :for={product <- Blog.Site.products()} href={Blog.Site.tag(product.url, "footer")}>{product.name}</a>
           <a href="https://github.com/filipecabaco">GitHub</a>
+          <a href="https://x.com/filipecabaco">X</a>
           <a href="https://github.com/filipecabaco/my_blog">Source</a>
           <a href="/atom">Atom feed</a>
         </div>

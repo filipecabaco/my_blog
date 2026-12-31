@@ -444,3 +444,5 @@ Hope you enjoy it and that this post triggered your imagination on what LiveView
 - LiveView has a great way to track socket connection by checking if the socket connection process is still alive
 - PubSub keeps being our friend to update statuses in our view
 - JS <=> Elixir interoperability it's the gift that keeps on giving and allowing us to really make fun reactive interactions with low amounts of code
+
+<!-- description: Showing where other readers are on the page with Phoenix LiveView: one process per reader, scroll events from JavaScript, and updates sent over PubSub. -->

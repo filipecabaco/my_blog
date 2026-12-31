@@ -127,3 +127,5 @@ In the end it looks like this when updating:
 * Vegalite makes it easy to prepare the specification for your graphs
 * Sending events from Elixir to JS is quite simple with Hooks
 * Updating can be done by having the Parent view receive the signal and warning the target Component to update
+
+<!-- description: Drawing blog statistics with VegaLite from Elixir and updating the chart live as readers arrive, using a LiveView component and a small JavaScript hook. -->

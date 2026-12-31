@@ -20,6 +20,7 @@ defmodule BlogWeb.Endpoint do
     at: "/",
     from: :blog,
     gzip: false,
+    cache_control_for_etags: "public, max-age=86400",
     only: ~w(assets fonts images favicon.ico robots.txt)
 
   # Code reloading can be explicitly enabled under the
@@ -45,5 +46,7 @@ defmodule BlogWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
+  plug BlogWeb.Plugs.AwaitPosts
+  plug BlogWeb.Plugs.Markdown
   plug BlogWeb.Router
 end

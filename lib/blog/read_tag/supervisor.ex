@@ -5,7 +5,11 @@ defmodule Blog.ReadTag.Supervisor do
   def init(_), do: DynamicSupervisor.init(strategy: :one_for_one)
   def start_link(_), do: DynamicSupervisor.start_link(__MODULE__, [], name: __MODULE__)
 
+  # Only what is read back is kept. The whole socket is large, it would be copied for
+  # every reader each time a post is opened, and it is out of date as soon as it is stored.
   def start(socket, title) do
+    socket = Map.take(socket, [:id, :root_pid])
+
     DynamicSupervisor.start_child(__MODULE__, {ReadTag, %{name: ReadTag.via(socket.id), socket: socket, title: title}})
     BlogWeb.Endpoint.broadcast!("read_tag", "new_tag", %{id: socket.id, title: title})
   end

@@ -1,134 +1,114 @@
 defmodule Blog.Markdown do
   @moduledoc """
-  Renders post markdown to HTML, highlighting code fences with Makeup and
+  Renders post markdown to HTML with MDEx, highlighting code fences with Lumis and
   collecting the headings for the contents rail.
+
+  Raw HTML in a post is left out, which is MDEx's default.
   """
 
   require Logger
 
+  alias Lumis.Formatter
+
   @type heading :: %{level: 2 | 3, id: String.t(), text: String.t()}
+
+  # Every language a post can use, and the ones those can hold inside them. Each
+  # needs its `lumis_wasm_*` package in `mix.exs`; any other is shown as plain text.
+  @languages ~w(elixir heex eex html css javascript json xml bash diff comment)
+
+  @options [
+    extension: [table: true, strikethrough: true, autolink: true]
+  ]
+
+  @doc "The languages to load at boot, so that no reader waits for them."
+  def languages, do: @languages
 
   @doc """
   Renders markdown to `{:ok, html, headings}`, or `{:error, reason}`.
   """
   @spec render(String.t()) :: {:ok, String.t(), [heading()]} | {:error, String.t()}
   def render(markdown) when is_binary(markdown) do
-    case Earmark.Parser.as_ast(markdown) do
-      {:ok, ast, _messages} ->
-        ast = Enum.map(ast, &walk/1)
-        {:ok, Earmark.Transform.transform(ast), headings(ast)}
-
-      {:error, _ast, messages} ->
-        Logger.error("Failed to parse markdown: #{inspect(messages)}")
-        {:error, "Failed to parse markdown"}
+    with {:ok, document} <- MDEx.parse_document(markdown, @options),
+         headings = headings(document),
+         {:ok, html} <- document |> update() |> MDEx.to_html() do
+      {:ok, html, headings}
+    else
+      {:error, reason} ->
+        Logger.error("Failed to render markdown: #{inspect(reason)}")
+        {:error, "Failed to render markdown"}
     end
   end
 
-  defp walk({"pre", _atts, [{"code", code_atts, [source], _code_meta}], _meta}) when is_binary(source) do
-    lang = language(code_atts)
-
-    body =
-      case highlight(source, lang) do
-        {:ok, inner} -> {"code", [{"class", "code__source"}], [inner], %{verbatim: true}}
-        :error -> {"code", [{"class", "code__source"}], [source], %{}}
-      end
-
-    {"div", [{"class", "code"}], [code_bar(lang), {"pre", [], [body], %{}}], %{}}
+  defp update(document) do
+    document = MDEx.traverse_and_update(document, &convert/1)
+    %{document | nodes: Enum.flat_map(document.nodes, &wrap/1)}
   end
 
-  defp walk({tag, atts, children, meta}) when tag in ["h2", "h3"] do
-    text = text_of(children)
+  defp convert(%MDEx.Heading{level: level} = heading) when level in [2, 3] do
+    text = text_of(heading)
     id = slug(text)
-    anchor = {"a", [{"class", "heading__anchor"}, {"href", "#" <> id}, {"aria-label", "Link to #{text}"}], ["#"], %{}}
+    anchor = ~s(<a class="heading__anchor" href="##{id}" aria-label="Link to #{escape(text)}">#</a>)
 
-    {tag, [{"id", id} | atts], Enum.map(children, &walk/1) ++ [anchor], meta}
+    # MDEx only writes an id when it is also told to let raw HTML through, so the
+    # heading is rendered here and given one.
+    tag = "<h#{level}"
+    html = MDEx.to_html!(%{heading | nodes: heading.nodes ++ [%MDEx.Raw{literal: anchor}]})
+
+    %MDEx.Raw{literal: String.replace_prefix(html, tag <> ">", ~s(#{tag} id="#{id}">)) <> "\n"}
   end
 
-  defp walk({"table", atts, children, meta}) do
-    {"div", [{"class", "table-scroll"}], [{"table", atts, Enum.map(children, &walk/1), meta}], %{}}
+  defp convert(%MDEx.CodeBlock{} = block) do
+    lang = language(block.info)
+
+    %MDEx.Raw{
+      literal:
+        ~s(<div class="code">#{code_bar(lang)}<pre><code class="code__source">) <>
+          highlight(String.trim_trailing(block.literal, "\n"), lang) <> "</code></pre></div>\n"
+    }
   end
 
-  defp walk({"img", atts, children, meta}) do
-    {"img", atts ++ [{"loading", "lazy"}, {"decoding", "async"}], children, meta}
+  defp convert(%MDEx.Image{} = image), do: %MDEx.Raw{literal: Blog.Media.html(image.url, text_of(image))}
+  defp convert(node), do: node
+
+  # A wide table scrolls inside its own box and not the page.
+  defp wrap(%MDEx.Table{} = table),
+    do: [%MDEx.Raw{literal: ~s(<div class="table-scroll">)}, table, %MDEx.Raw{literal: "</div>\n"}]
+
+  defp wrap(node), do: [node]
+
+  defp code_bar(lang) do
+    label = if lang, do: ~s(<span class="code__lang">#{escape(lang)}</span>), else: ""
+
+    ~s(<div class="code__bar">#{label}<button type="button" class="code__copy" data-copy="true" ) <>
+      ~s(aria-label="Copy code to clipboard">copy</button></div>)
   end
 
-  defp walk({tag, atts, children, meta}), do: {tag, atts, Enum.map(children, &walk/1), meta}
-  defp walk(other), do: other
+  defp highlight(source, lang) when lang in @languages do
+    case Lumis.highlight(source, formatter: {:html_linked, language: lang, structure: :inline}) do
+      {:ok, html} ->
+        html
 
-  defp code_bar(nil), do: copy_bar([])
-
-  defp code_bar(lang), do: copy_bar([{"span", [{"class", "code__lang"}], [lang], %{}}])
-
-  defp copy_bar(prefix) do
-    button =
-      {"button",
-       [
-         {"type", "button"},
-         {"class", "code__copy"},
-         {"data-copy", "true"},
-         {"aria-label", "Copy code to clipboard"}
-       ], ["copy"], %{}}
-
-    {"div", [{"class", "code__bar"}], prefix ++ [button], %{}}
-  end
-
-  defp highlight(_source, nil), do: :error
-
-  defp highlight(source, lang) do
-    case Makeup.Registry.fetch_lexer_by_name(lang) do
-      {:ok, {lexer, opts}} ->
-        {:ok, Makeup.highlight_inner_html(source, lexer: lexer, lexer_options: opts)}
-
-      :error ->
-        :error
-    end
-  rescue
-    e ->
-      Logger.warning("Failed to highlight #{lang} block: #{Exception.message(e)}")
-      :error
-  end
-
-  defp language(atts) do
-    case List.keyfind(atts, "class", 0) do
-      {"class", class} ->
-        class
-        |> String.split(" ", trim: true)
-        |> Enum.map(&String.replace_prefix(&1, "language-", ""))
-        |> List.first()
-
-      _ ->
-        nil
+      {:error, reason} ->
+        Logger.warning("Failed to highlight #{lang} block: #{inspect(reason)}")
+        escape(source)
     end
   end
 
-  defp headings(ast) do
-    ast
-    |> Enum.flat_map(&collect_headings/1)
-  end
+  defp highlight(source, _lang), do: escape(source)
 
-  defp collect_headings({tag, atts, children, _meta}) when tag in ["h2", "h3"] do
-    case List.keyfind(atts, "id", 0) do
-      {"id", id} ->
-        level = if tag == "h2", do: 2, else: 3
-        [%{level: level, id: id, text: children |> Enum.reject(&anchor?/1) |> text_of()}]
+  defp language(info), do: info |> String.split(~r/[\s,{]/, trim: true) |> List.first()
 
-      _ ->
-        []
+  defp headings(document) do
+    for %MDEx.Heading{level: level} = heading when level in [2, 3] <- document do
+      text = text_of(heading)
+      %{level: level, id: slug(text), text: text}
     end
   end
 
-  defp collect_headings({_tag, _atts, children, _meta}) when is_list(children),
-    do: Enum.flat_map(children, &collect_headings/1)
-
-  defp collect_headings(_), do: []
-
-  defp anchor?({"a", atts, _, _}), do: List.keyfind(atts, "class", 0) == {"class", "heading__anchor"}
-  defp anchor?(_), do: false
-
-  defp text_of(nodes) when is_list(nodes), do: nodes |> Enum.map(&text_of/1) |> Enum.join()
-  defp text_of(text) when is_binary(text), do: text
-  defp text_of({_tag, _atts, children, _meta}), do: text_of(children)
-  defp text_of(_), do: ""
+  defp text_of(%{literal: text}), do: text
+  defp text_of(%{nodes: nodes}), do: Enum.map_join(nodes, &text_of/1)
+  defp text_of(%MDEx.SoftBreak{}), do: " "
+  defp text_of(_node), do: ""
 
   defp slug(text) do
     text
@@ -140,4 +120,6 @@ defmodule Blog.Markdown do
       slug -> slug
     end
   end
+
+  defp escape(text), do: Formatter.HTML.escape(text)
 end

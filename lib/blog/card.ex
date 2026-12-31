@@ -9,22 +9,20 @@ defmodule Blog.Card do
 
   require Logger
 
-  alias Blog.Mark
+  alias Blog.Circuit
 
   @width 1200
   @height 630
   @table __MODULE__
 
   # Brand tokens, resolved from OKLCH to sRGB: librsvg does not parse oklch().
-  @paper "#faf7f3"
-  @ink "#271f18"
-  @ink_3 "#87807a"
-  @rule "#d9d4ce"
-  @rule_2 "#c1bbb3"
-  @signal "#d33a0c"
+  @paper "#0a0705"
+  @ink "#f7f1ea"
+  @ink_3 "#aea8a3"
+  @trace "#6f6964"
 
-  @cell 22
-  @gap 10
+  # Bumped when the drawing changes, so an old card is not served from a cache.
+  @design 2
 
   @doc """
   The PNG bytes for a post, drawn on first use and cached against `revision`.
@@ -48,7 +46,7 @@ defmodule Blog.Card do
   @doc "A short, stable tag for a card's current content."
   @spec revision(String.t(), map()) :: String.t()
   def revision(slug, post) do
-    :crypto.hash(:sha256, :erlang.term_to_binary({slug, post.title, post.date, post.reading_time}))
+    :crypto.hash(:sha256, :erlang.term_to_binary({@design, slug, post.title, post.date, post.reading_time, post.sections}))
     |> Base.url_encode64(padding: false)
     |> binary_part(0, 16)
   end
@@ -66,32 +64,25 @@ defmodule Blog.Card do
         ~s(<text x="72" y="#{baseline + index * leading}" class="title">#{escape(line)}</text>)
       end)
 
-    extent = Mark.extent(@cell, @gap)
-    mark_x = @width - 72 - extent
-    mark_y = 372 - extent + 12
+    circuit = slug |> Circuit.layout(post.sections, @width - 144, 150) |> Circuit.svg(5)
 
     """
     <svg xmlns="http://www.w3.org/2000/svg" width="#{@width}" height="#{@height}" viewBox="0 0 #{@width} #{@height}">
       <style>
-        .title { font-family: "Familjen Grotesk"; font-weight: 700; font-size: #{size}px; letter-spacing: -0.03em; fill: #{@ink}; }
-        .label { font-family: "JetBrains Mono"; font-size: 20px; letter-spacing: 2.6px; fill: #{@ink_3}; }
-        .wordmark { fill: #{@ink}; }
-        .lit { fill: #{@signal}; }
-        .dark { fill: none; stroke: #{@rule_2}; stroke-width: 1.5; }
+        .title { font-family: "Space Mono"; font-weight: 700; font-size: #{size}px; letter-spacing: -0.03em; fill: #{@ink}; }
+        .label { font-family: "Space Mono"; font-size: 22px; fill: #{@ink_3}; }
+        .chip, .trace { fill: none; stroke: #{@trace}; stroke-width: 2; }
+        .pad { fill: #{@paper}; stroke: #{@ink}; stroke-width: 2; }
       </style>
 
       <rect width="#{@width}" height="#{@height}" fill="#{@paper}" />
 
-      <circle cx="78" cy="71" r="6" fill="#{@signal}" />
-      <text x="98" y="78" class="label wordmark">FILIPECABACO.COM</text>
+      <text x="72" y="82" class="label">filipecabaco.com</text>
 
       #{titles}
 
-      <g transform="translate(#{mark_x}, #{mark_y})">#{Mark.rects(slug, @cell, @gap)}</g>
-
-      <line x1="72" y1="502" x2="#{@width - 72}" y2="502" stroke="#{@rule}" stroke-width="1" />
-      <text x="72" y="552" class="label">#{escape(post.date)}</text>
-      #{duration(post.reading_time)}
+      <g transform="translate(72, 426)">#{circuit}</g>
+      <text x="#{@width - 72}" y="82" class="label" text-anchor="end">#{escape(caption(post))}</text>
     </svg>
     """
   end
@@ -150,15 +141,14 @@ defmodule Blog.Card do
     [{"FONTCONFIG_FILE", conf}]
   end
 
-  # The title has to clear the mark on the right, so each size gets the line
-  # length that actually fits the space beside it.
-  @steps [{84, 19}, {70, 24}, {62, 29}]
+  # The line length that fits the card at each size.
+  @steps [{84, 20}, {70, 25}, {60, 29}]
 
   defp fit(title) do
     Enum.find_value(@steps, fn {size, limit} ->
       lines = wrap(title, limit)
       if length(lines) <= 3 and Enum.all?(lines, &(String.length(&1) <= limit)), do: {size, lines}
-    end) || {56, wrap(title, 33)}
+    end) || {52, wrap(title, 33)}
   end
 
   # SVG has no line breaking, so the title is wrapped here.
@@ -179,10 +169,8 @@ defmodule Blog.Card do
     |> Enum.take(4)
   end
 
-  defp duration(nil), do: ""
-
-  defp duration(minutes),
-    do: ~s(<text x="#{@width - 72}" y="552" class="label" text-anchor="end">#{minutes} MIN READ</text>)
+  defp caption(%{reading_time: nil}), do: ""
+  defp caption(post), do: "#{post.date} / #{post.reading_time} min read"
 
   defp escape(text) do
     text

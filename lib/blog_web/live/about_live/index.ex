@@ -2,7 +2,7 @@ defmodule BlogWeb.AboutLive.Index do
   use BlogWeb, :live_view
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, assign(socket, :page_title, "About")}
+  def mount(_params, _session, socket), do: {:ok, assign(socket, page_title: "About", head: Blog.Site.page(:about))}
 
   @impl true
   def render(assigns) do
@@ -13,8 +13,13 @@ defmodule BlogWeb.AboutLive.Index do
           <div class="rail__block">
             <span class="label">Elsewhere</span>
             <a class="rail__value" href="https://github.com/filipecabaco">GitHub</a>
+            <a class="rail__value" href="https://x.com/filipecabaco">X</a>
             <a class="rail__value" href="https://bsky.app/profile/filipecabaco.com">Bluesky</a>
             <a class="rail__value" href="https://www.linkedin.com/in/filipecabaco">LinkedIn</a>
+          </div>
+          <div class="rail__block">
+            <span class="label">Building</span>
+            <a :for={product <- Blog.Site.products()} class="rail__value" href={Blog.Site.tag(product.url, "about")}>{product.name}</a>
           </div>
           <div class="rail__block">
             <span class="label">This site</span>
@@ -26,7 +31,6 @@ defmodule BlogWeb.AboutLive.Index do
 
       <article class="post">
         <header class="post__header">
-          <span class="label">About</span>
           <h1 class="post__title">Filipe Cabaço</h1>
           <p class="post__standfirst">
             Notes on the BEAM, real-time systems, and the things that break when
@@ -45,9 +49,18 @@ defmodule BlogWeb.AboutLive.Index do
             a thing that survives contact with real traffic.
           </p>
           <p>
+            I also make two products. <a href={Blog.Site.tag("https://vitro.run", "about")}>Vitro</a> lets an AI
+            assistant test and debug a web app while your team watches the run. <a href={Blog.Site.tag("https://sumloop.app", "about")}>Sumloop</a> keeps every recurring bill a
+            company pays in one ledger and points out the ones counted twice.
+          </p>
+          <p>
             This blog runs on Phoenix LiveView and holds a process for every reader
-            currently on a page. That is what the marks in the left margin of a post
-            are: other people, roughly where they have read to.
+            currently on a page. That is what the lit points beside a post are: other
+            people, roughly where they have read to.
+          </p>
+          <p>
+            The circuit next to each post is its outline. Every section is one trace,
+            and the longer the section, the longer the trace.
           </p>
         </div>
 

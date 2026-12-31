@@ -114,3 +114,5 @@ This is a really simplistic approach that does not handle cache invalidation. We
 ## Conclusion
 * Elixir has a lot of tooling out of the box that takes advantages of processes
 * You can use Agent for simple state management, check your use cases first
+
+<!-- description: Hitting the GitHub API rate limit on day one, and fixing it with an in-memory cache built on Elixir's own Agent, with no extra dependencies to install. -->
